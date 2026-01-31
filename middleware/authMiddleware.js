@@ -17,7 +17,6 @@ const authMiddleware = {
         });
       }
 
-      // Store user role in request for later use
       req.userRole = userRole.toLowerCase();
       
       next();
@@ -34,7 +33,6 @@ const authMiddleware = {
       });
     }
 
-    // Validate userId is a number
     if (isNaN(userId)) {
       return res.status(400).json({
         success: false,

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pinjam Buku</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        body {
+            background: #f5f7fb;
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .navbar {
+            background: #fff;
+            padding: 20px 40px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .navbar h1 {
+            font-size: 22px;
+            color: #667eea;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-secondary {
+            background: #eaeaea;
+            color: #333;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: #fff;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 520px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .form-container {
+            background: #fff;
+            padding: 36px;
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            text-align: center;
+            font-size: 22px;
+            margin-bottom: 24px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #444;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 14px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .alert {
+            background: #ffeaea;
+            color: #d93025;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <div class="navbar-content">
+        <h1>Perpustakaan Digital</h1>
+        <button class="btn btn-secondary" onclick="location.href='dashboard.html?role=user'">
+            Kembali
+        </button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="form-container">
+        <h2 id="bookTitle">Pinjam Buku</h2>
+        <div id="alertContainer"></div>
+
+        <div class="form-group">
+            <label>Latitude</label>
+            <input type="text" id="latitude" placeholder="Contoh: -6.2088">
+        </div>
+
+        <div class="form-group">
+            <label>Longitude</label>
+            <input type="text" id="longitude" placeholder="Contoh: 106.8456">
+        </div>
+
+        <div class="form-actions">
+            <button class="btn btn-secondary"
+                onclick="location.href='dashboard.html?role=user'">
+                Batal
+            </button>
+            <button class="btn btn-primary" onclick="submitBorrow()">
+                Pinjam Buku
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let bookId = null;
+    let bookTitle = '';
+    let userId = localStorage.getItem('userId');
+
+    function init() {
+        const params = new URLSearchParams(window.location.search);
+        bookId = params.get('bookId');
+        bookTitle = decodeURIComponent(params.get('title') || '');
+
+        if (!bookId) {
+            location.href = 'dashboard.html?role=user';
+            return;
+        }
+
+        document.getElementById('bookTitle').textContent =
+            'Pinjam Buku: ' + bookTitle;
+    }
+
+    function submitBorrow() {
+        const latitude = document.getElementById('latitude').value.trim();
+        const longitude = document.getElementById('longitude').value.trim();
+
+        if (!latitude || !longitude) {
+            showAlert('Semua field harus diisi');
+            return;
+        }
+
+        fetch('http://localhost:3000/api/borrow', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'x-user-role': 'user',
+                'x-user-id': userId
+            },
+            body: JSON.stringify({
+                bookId: parseInt(bookId),
+                latitude: parseFloat(latitude),
+                longitude: parseFloat(longitude)
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert('Buku berhasil dipinjam');
+                location.href = 'dashboard.html?role=user';
+            } else {
+                showAlert(data.message);
+            }
+        })
+        .catch(() => showAlert('Gagal terhubung ke server'));
+    }
+
+    function showAlert(msg) {
+        document.getElementById('alertContainer').innerHTML =
+            `<div class="alert">${msg}</div>`;
+    }
+
+    window.onload = init;
+</script>
+
+</body>
+</html>

@@ -1,7 +1,6 @@
 const { Book, BorrowLog } = require('../models');
 
 const borrowController = {
-  // POST /api/borrow - User only
   borrowBook: async (req, res) => {
     const transaction = await Book.sequelize.transaction();
     
@@ -9,7 +8,6 @@ const borrowController = {
       const { bookId, latitude, longitude } = req.body;
       const userId = req.userId;
 
-      // Validate bookId
       if (!bookId || isNaN(bookId)) {
         await transaction.rollback();
         return res.status(400).json({
@@ -18,7 +16,6 @@ const borrowController = {
         });
       }
 
-      // Validate coordinates
       if (latitude === undefined || longitude === undefined) {
         await transaction.rollback();
         return res.status(400).json({
@@ -27,7 +24,6 @@ const borrowController = {
         });
       }
 
-      // Check if book exists
       const book = await Book.findByPk(bookId, { transaction });
       
       if (!book) {
@@ -38,7 +34,6 @@ const borrowController = {
         });
       }
 
-      // Check if book is available
       if (book.stock <= 0) {
         await transaction.rollback();
         return res.status(400).json({
@@ -47,7 +42,6 @@ const borrowController = {
         });
       }
 
-      // Create borrow log
       const borrowLog = await BorrowLog.create({
         userId,
         bookId,
@@ -56,11 +50,9 @@ const borrowController = {
         borrowDate: new Date()
       }, { transaction });
 
-      // Decrease book stock
       book.stock -= 1;
       await book.save({ transaction });
 
-      // Commit transaction
       await transaction.commit();
 
       res.status(201).json({
@@ -82,7 +74,6 @@ const borrowController = {
       });
 
     } catch (error) {
-      // Rollback transaction on error
       if (transaction) await transaction.rollback();
       
       console.error('Error borrowing book:', error);
@@ -103,7 +94,6 @@ const borrowController = {
     }
   },
 
-  // GET /api/borrow/user/:userId - Get borrow history for a user
   getUserBorrowHistory: async (req, res) => {
     try {
       const { userId } = req.params;

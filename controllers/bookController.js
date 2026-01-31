@@ -1,7 +1,6 @@
 const { Book, BorrowLog } = require('../models');
 
 const bookController = {
-  // GET /api/books - Public endpoint
   getAllBooks: async (req, res) => {
     try {
       const books = await Book.findAll({
@@ -24,7 +23,6 @@ const bookController = {
     }
   },
 
-  // GET /api/books/:id - Public endpoint
   getBookById: async (req, res) => {
     try {
       const { id } = req.params;
@@ -54,12 +52,10 @@ const bookController = {
     }
   },
 
-  // POST /api/books - Admin only
   createBook: async (req, res) => {
     try {
       const { title, author, stock = 0 } = req.body;
 
-      // Create new book
       const book = await Book.create({
         title,
         author,
@@ -74,7 +70,6 @@ const bookController = {
     } catch (error) {
       console.error('Error creating book:', error);
       
-      // Handle validation errors
       if (error.name === 'SequelizeValidationError') {
         return res.status(400).json({
           success: false,
@@ -91,7 +86,6 @@ const bookController = {
     }
   },
 
-  // PUT /api/books/:id - Admin only
   updateBook: async (req, res) => {
     try {
       const { id } = req.params;
@@ -106,7 +100,6 @@ const bookController = {
         });
       }
 
-      // Update fields if provided
       if (title !== undefined) book.title = title;
       if (author !== undefined) book.author = author;
       if (stock !== undefined) book.stock = parseInt(stock);
@@ -137,7 +130,6 @@ const bookController = {
     }
   },
 
-  // DELETE /api/books/:id - Admin only
   deleteBook: async (req, res) => {
     try {
       const { id } = req.params;
@@ -151,7 +143,6 @@ const bookController = {
         });
       }
 
-      // Check if book has active borrowings
       const activeBorrows = await BorrowLog.count({
         where: { bookId: id }
       });

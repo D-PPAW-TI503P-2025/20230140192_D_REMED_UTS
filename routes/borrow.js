@@ -3,7 +3,6 @@ const router = express.Router();
 const borrowController = require('../controllers/borrowController');
 const authMiddleware = require('../middleware/authMiddleware');
 
-// User routes
 router.post(
   '/',
   authMiddleware.checkRole(['user']),

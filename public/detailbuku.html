@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Detail Buku</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        body {
+            background: #f5f7fb;
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: #fff;
+            padding: 20px 40px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .navbar h1 {
+            font-size: 24px;
+            color: #667eea;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .role-badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .role-badge.admin {
+            background: #667eea;
+        }
+
+        .role-badge.user {
+            background: #5a6fdc;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-secondary {
+            background: #eaeaea;
+            color: #333;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: #fff;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .detail-container {
+            background: #fff;
+            padding: 32px;
+            border-radius: 12px;
+            border: 1px solid #eee;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        h2 {
+            font-size: 26px;
+            color: #333;
+            margin-bottom: 28px;
+            font-weight: 700;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+
+        .detail-item {
+            margin-bottom: 18px;
+        }
+
+        .detail-item label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .detail-item span {
+            font-size: 16px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .not-found {
+            background: #fff3cd;
+            padding: 18px;
+            border-radius: 8px;
+            color: #856404;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .stock-info {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .stock-info.available {
+            background: #e8f0ff;
+            color: #667eea;
+        }
+
+        .stock-info.out {
+            background: #ffeaea;
+            color: #e74c3c;
+        }
+
+        @media (max-width: 768px) {
+            .navbar-content {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <div class="navbar-content">
+        <h1>Perpustakaan Digital</h1>
+        <div class="user-info">
+            <span class="role-badge" id="roleBadge"></span>
+            <button class="btn btn-secondary" onclick="goBack()">Kembali</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="detail-container" id="detailContainer">
+        <h2 id="judul">-</h2>
+
+        <div class="detail-grid">
+            <div class="detail-item">
+                <label>Penulis</label>
+                <span id="penulis">-</span>
+            </div>
+
+            <div class="detail-item">
+                <label>Stok</label>
+                <span id="stock">-</span>
+            </div>
+
+            <div class="detail-item">
+                <label>Dibuat</label>
+                <span id="createdAt">-</span>
+            </div>
+
+            <div class="detail-item">
+                <label>Terakhir Update</label>
+                <span id="updatedAt">-</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const bookId = params.get('id');
+    const userRole = params.get('role') || localStorage.getItem('userRole') || 'user';
+
+    function init() {
+        const roleBadge = document.getElementById('roleBadge');
+        
+        if (userRole.toLowerCase() === 'admin') {
+            roleBadge.textContent = 'Admin';
+            roleBadge.className = 'role-badge admin';
+        } else {
+            roleBadge.textContent = 'User';
+            roleBadge.className = 'role-badge user';
+        }
+
+        loadBookDetail();
+    }
+
+    function goBack() {
+        location.href = `dashboard.html?role=${userRole}`;
+    }
+
+    function formatDate(dateString) {
+        if (!dateString) return '-';
+        const date = new Date(dateString);
+        return date.toLocaleDateString('id-ID', {
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric'
+        });
+    }
+
+    function renderBookDetail(book) {
+        document.getElementById('judul').textContent = book.title;
+        document.getElementById('penulis').textContent = book.author;
+        document.getElementById('createdAt').textContent = formatDate(book.createdAt);
+        document.getElementById('updatedAt').textContent = formatDate(book.updatedAt);
+
+        // Render stok dengan badge
+        const stockElement = document.getElementById('stock');
+        const available = book.stock > 0;
+        
+        const stockBadge = document.createElement('span');
+        stockBadge.className = `stock-info ${available ? 'available' : 'out'}`;
+        stockBadge.textContent = available ? `Tersedia: ${book.stock}` : 'Stok Habis';
+        
+        stockElement.innerHTML = '';
+        stockElement.appendChild(stockBadge);
+    }
+
+    async function loadBookDetail() {
+        if (!bookId) {
+            document.getElementById('detailContainer').innerHTML =
+                '<div class="not-found">ID buku tidak ditemukan</div>';
+            return;
+        }
+
+        try {
+            const response = await fetch(`http://localhost:3000/api/books/${bookId}`);
+
+            if (!response.ok) {
+                throw new Error('Buku tidak ditemukan');
+            }
+
+            const result = await response.json();
+
+            if (!result.success || !result.data) {
+                throw new Error('Data tidak ditemukan');
+            }
+
+            renderBookDetail(result.data);
+        } catch (error) {
+            document.getElementById('detailContainer').innerHTML =
+                `<div class="not-found">Gagal memuat data: ${error.message}</div>`;
+        }
+    }
+
+    window.onload = init;
+</script>
+
+</body>
+</html>

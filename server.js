@@ -3,23 +3,22 @@ const cors = require('cors');
 const { connectDatabase } = require('./config/database');
 const bookRoutes = require('./routes/books');
 const borrowRoutes = require('./routes/borrow');
+const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Connect to database
+app.use(express.static(path.join(__dirname, 'public')));
+
 connectDatabase();
 
-// Routes
 app.use('/api/books', bookRoutes);
 app.use('/api/borrow', borrowRoutes);
 
-// Health check endpoint
 app.get('/api/health', (req, res) => {
   res.json({
     success: true,
@@ -28,7 +27,10 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// 404 handler
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -36,7 +38,6 @@ app.use((req, res) => {
   });
 });
 
-// Global error handler
 app.use((err, req, res, next) => {
   console.error('Global error:', err);
   
@@ -47,10 +48,10 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start server
 app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-  console.log(`📚 API documentation:`);
+  console.log(` Server running on port ${PORT}`);
+  console.log(` Frontend: http://localhost:${PORT}/`);
+  console.log(` API documentation:`);
   console.log(`   Public: GET /api/books`);
   console.log(`   Public: GET /api/books/:id`);
   console.log(`   Admin: POST /api/books (x-user-role: admin)`);

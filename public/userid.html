@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User ID - Perpustakaan Digital</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f5f7fb;
+        }
+
+        .container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 380px;
+            padding: 36px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            font-size: 24px;
+            color: #333;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 14px;
+            color: #777;
+            margin-bottom: 28px;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #444;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 14px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-secondary {
+            background: #eaeaea;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #ddd;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #5a6fdc;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Masukkan User ID</h1>
+        <p class="subtitle">Role: Pengguna</p>
+
+        <div class="form-group">
+            <label>User ID</label>
+            <input type="text" id="userId" placeholder="Contoh: 1">
+        </div>
+
+        <div class="form-actions">
+            <button class="btn-secondary" onclick="location.href='index.html'">
+                Kembali
+            </button>
+            <button class="btn-primary" onclick="submitUserId()">
+                Lanjutkan
+            </button>
+        </div>
+    </div>
+
+    <script>
+        function submitUserId() {
+            const userId = document.getElementById('userId').value.trim();
+
+            if (!userId) {
+                alert('User ID tidak boleh kosong');
+                return;
+            }
+
+            localStorage.setItem('userRole', 'user');
+            localStorage.setItem('userId', userId);
+            location.href = 'dashboard.html?role=user';
+        }
+    </script>
+</body>
+</html>

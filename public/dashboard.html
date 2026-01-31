@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perpustakaan Digital</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        body {
+            background: #f5f7fb;
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: #fff;
+            padding: 20px 40px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .navbar h1 {
+            font-size: 24px;
+            color: #667eea;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .role-badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .role-badge.admin {
+            background: #667eea;
+        }
+
+        .role-badge.user {
+            background: #5a6fdc;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-secondary {
+            background: #eaeaea;
+            color: #333;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        h2 {
+            font-size: 22px;
+            margin-bottom: 24px;
+        }
+
+        .book-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 24px;
+        }
+
+        .book-card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #eee;
+        }
+
+        .author {
+            font-size: 14px;
+            color: #777;
+            margin-bottom: 12px;
+        }
+
+        .stock {
+            font-size: 13px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: #e8f0ff;
+            color: #667eea;
+            display: inline-block;
+        }
+
+        .stock.out {
+            background: #ffeaea;
+            color: #e74c3c;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .btn-sm {
+            flex: 1;
+            padding: 8px;
+            font-size: 13px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-edit {
+            background: #4facfe;
+            color: #fff;
+        }
+
+        .btn-delete {
+            background: #fa709a;
+            color: #fff;
+        }
+
+        .btn-borrow {
+            background: #667eea;
+            color: #fff;
+        }
+
+        .btn-borrow:disabled {
+            background: #bbb;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .alert {
+            background: #fff3cd;
+            padding: 18px;
+            border-radius: 8px;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <div class="navbar-content">
+        <h1>Perpustakaan Digital</h1>
+        <div class="user-info">
+            <span class="role-badge" id="roleBadge"></span>
+
+            <button id="historyBtn"
+                class="btn btn-primary"
+                style="display:none"
+                onclick="goToHistory()">
+                Riwayat Peminjaman
+            </button>
+
+            <button class="btn btn-secondary" onclick="logout()">Logout</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <h2>Daftar Buku</h2>
+    <div id="bookList"></div>
+</div>
+
+<script>
+    let userRole = null;
+    let userId = null;
+
+    function init() {
+        const params = new URLSearchParams(window.location.search);
+        userRole = params.get('role') || localStorage.getItem('userRole');
+        userId = localStorage.getItem('userId');
+
+        if (params.get('role')) {
+            localStorage.setItem('userRole', params.get('role'));
+        }
+
+        if (!userRole) {
+            location.href = 'index.html';
+            return;
+        }
+
+        const roleBadge = document.getElementById('roleBadge');
+        const historyBtn = document.getElementById('historyBtn');
+
+        if (userRole.toLowerCase() === 'admin') {
+            roleBadge.textContent = 'Admin';
+            roleBadge.className = 'role-badge admin';
+        } else {
+            roleBadge.textContent = 'User: ' + (userId || '-');
+            roleBadge.className = 'role-badge user';
+
+            historyBtn.style.display = 'inline-block';
+        }
+
+        loadBooks();
+    }
+
+    function goToHistory() {
+        location.href = 'riwayatpinjam.html';
+    }
+
+    function logout() {
+        localStorage.clear();
+        location.href = 'index.html';
+    }
+
+    function loadBooks() {
+        document.getElementById('bookList').innerHTML =
+            '<div class="loading">Memuat data buku...</div>';
+
+        fetch('http://localhost:3000/api/books')
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) renderBooks(data.data);
+                else showError(data.message);
+            })
+            .catch(() => showError('Gagal terhubung ke server'));
+    }
+
+    function showError(msg) {
+        document.getElementById('bookList').innerHTML =
+            `<div class="alert">${msg}</div>`;
+    }
+
+    function renderBooks(books) {
+        let html = '';
+
+        books.forEach(book => {
+            const available = book.stock > 0;
+
+            html += `
+                <div class="book-card"
+                    onclick="goToDetail(${book.id})">
+                    <h3>${book.title}</h3>
+                    <p class="author">${book.author}</p>
+                    <span class="stock ${available ? '' : 'out'}">
+                        ${available ? 'Tersedia: ' + book.stock : 'Stok Habis'}
+                    </span>
+
+                    <div class="card-actions" onclick="event.stopPropagation()">
+                        ${
+                            userRole.toLowerCase() === 'admin'
+                            ? `
+                                <button class="btn-sm btn-edit"
+                                    onclick="location.href='editbuku.html?id=${book.id}'">
+                                    Edit
+                                </button>
+                                <button class="btn-sm btn-delete"
+                                    onclick="deleteBook(${book.id})">
+                                    Hapus
+                                </button>
+                              `
+                            : `
+                                <button class="btn-sm btn-borrow"
+                                    ${available ? '' : 'disabled'}
+                                    onclick="location.href='pinjambuku.html?bookId=${book.id}'">
+                                    Pinjam
+                                </button>
+                              `
+                        }
+                    </div>
+                </div>
+            `;
+        });
+
+        document.getElementById('bookList').innerHTML =
+            `<div class="book-grid">${html}</div>`;
+    }
+
+    function goToDetail(id) {
+    window.location.href = `detailbuku.html?id=${id}`;
+    }
+
+    function deleteBook(id) {
+        if (!confirm('Hapus buku ini?')) return;
+
+        fetch(`http://localhost:3000/api/books/${id}`, {
+            method: 'DELETE',
+            headers: { 'x-user-role': 'admin' }
+        })
+        .then(() => loadBooks())
+        .catch(() => showError('Gagal menghapus buku'));
+    }
+
+    window.onload = init;
+</script>
+
+</body>
+</html>

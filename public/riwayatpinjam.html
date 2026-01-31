@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Peminjaman</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        body {
+            background: #f5f7fb;
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .navbar {
+            background: #fff;
+            padding: 20px 40px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .navbar h1 {
+            font-size: 22px;
+            color: #667eea;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-secondary {
+            background: #eaeaea;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        h2 {
+            font-size: 22px;
+            margin-bottom: 24px;
+        }
+
+        .history-card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+            margin-bottom: 16px;
+        }
+
+        .history-card h3 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .history-card p {
+            font-size: 14px;
+            color: #666;
+            margin: 6px 0;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .alert {
+            background: #fff3cd;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <div class="navbar-content">
+        <h1>Perpustakaan Digital</h1>
+        <button class="btn btn-secondary"
+            onclick="location.href='dashboard.html?role=user'">
+            Kembali
+        </button>
+    </div>
+</div>
+
+<div class="container">
+    <h2>Riwayat Peminjaman</h2>
+    <div id="historyList"></div>
+</div>
+
+<script>
+    let userId = localStorage.getItem('userId');
+
+    function init() {
+        if (!userId) {
+            location.href = 'index.html';
+            return;
+        }
+        loadHistory();
+    }
+
+    function loadHistory() {
+        document.getElementById('historyList').innerHTML =
+            '<div class="loading">Memuat data...</div>';
+
+        fetch(`http://localhost:3000/api/borrow/user/${userId}`, {
+            headers: { 'x-user-role': 'user' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) renderHistory(data.data);
+            else showAlert(data.message);
+        })
+        .catch(() => showAlert('Gagal terhubung ke server'));
+    }
+
+    function renderHistory(history) {
+        if (!history.length) {
+            showAlert('Belum ada riwayat peminjaman');
+            return;
+        }
+
+        let html = '';
+        history.forEach(item => {
+            html += `
+                <div class="history-card">
+                    <h3>${item.book.title}</h3>
+                    <p>Penulis: ${item.book.author}</p>
+                    <p>Tanggal Pinjam:
+                        ${new Date(item.borrowDate).toLocaleString('id-ID')}
+                    </p>
+                    <p>Lokasi:
+                        ${item.location.latitude},
+                        ${item.location.longitude}
+                    </p>
+                </div>
+            `;
+        });
+
+        document.getElementById('historyList').innerHTML = html;
+    }
+
+    function showAlert(msg) {
+        document.getElementById('historyList').innerHTML =
+            `<div class="alert">${msg}</div>`;
+    }
+
+    window.onload = init;
+</script>
+
+</body>
+</html>

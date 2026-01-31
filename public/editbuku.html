@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edit Buku</title>
+
+<style>
+body {
+    background: #f4f6f8;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+.navbar {
+    background: white;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.navbar-content {
+    max-width: 1100px;
+    margin: auto;
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+h1 { color: #2563eb; font-size: 20px; }
+
+.container {
+    max-width: 600px;
+    margin: 32px auto;
+}
+
+.form-container {
+    background: white;
+    padding: 32px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+label {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #d1d5db;
+}
+
+.form-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 24px;
+}
+
+.btn {
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-primary { background: #2563eb; color: white; }
+.btn-secondary { background: #e5e7eb; color: #333; }
+
+.btn:hover {
+    opacity: 0.9;
+}
+
+.alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.alert-success {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.alert-error {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+</style>
+</head>
+
+<body>
+<div class="navbar">
+    <div class="navbar-content">
+        <h1>Perpustakaan Digital</h1>
+        <button class="btn btn-secondary" onclick="goBack()">Kembali</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="form-container">
+        <h2>Edit Buku</h2>
+        
+        <div id="alertContainer"></div>
+
+        <div class="form-group">
+            <label>Judul Buku</label>
+            <input type="text" id="bookTitle">
+        </div>
+
+        <div class="form-group">
+            <label>Penulis</label>
+            <input type="text" id="bookAuthor">
+        </div>
+
+        <div class="form-group">
+            <label>Stok</label>
+            <input type="number" id="bookStock" min="0">
+        </div>
+
+        <div class="form-actions">
+            <button class="btn btn-secondary" onclick="goBack()">Batal</button>
+            <button class="btn btn-primary" onclick="updateBook()">Simpan</button>
+        </div>
+    </div>
+</div>
+    
+    <script>
+        let bookId = null;
+        let currentData = null;
+        
+        function init() {
+            const urlParams = new URLSearchParams(window.location.search);
+            bookId = urlParams.get('id');
+            
+            if (!bookId) {
+                showAlert('ID buku tidak ditemukan!', 'error');
+                setTimeout(() => goBack(), 2000);
+                return;
+            }
+            
+            let userRole = localStorage.getItem('userRole');
+            if (!userRole) {
+                userRole = urlParams.get('role') || 'user';
+                localStorage.setItem('userRole', userRole.toLowerCase());
+            }
+            
+            if (userRole.toLowerCase() !== 'admin') {
+                alert('Akses ditolak! Hanya admin yang bisa mengakses halaman ini.');
+                window.location.href = 'index.html';
+                return;
+            }
+            
+            loadBookData();
+        }
+        
+        function loadBookData() {
+            fetch(`http://localhost:3000/api/books/${bookId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Buku tidak ditemukan');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        currentData = data.data;
+                        populateForm();
+                    } else {
+                        throw new Error(data.message || 'Gagal memuat data buku');
+                    }
+                })
+                .catch(error => {
+                    showAlert(`Gagal memuat data buku: ${error.message}`, 'error');
+                    setTimeout(() => goBack(), 2000);
+                });
+        }
+        
+        function populateForm() {
+            document.getElementById('bookTitle').value = currentData.title;
+            document.getElementById('bookAuthor').value = currentData.author;
+            document.getElementById('bookStock').value = currentData.stock;
+        }
+        
+        function updateBook() {
+            const title = document.getElementById('bookTitle').value.trim();
+            const author = document.getElementById('bookAuthor').value.trim();
+            const stock = document.getElementById('bookStock').value.trim();
+            
+            if (!title || !author) {
+                showAlert('Judul dan Penulis harus diisi!', 'error');
+                return;
+            }
+            
+            if (stock === '' || parseInt(stock) < 0) {
+                showAlert('Stok harus diisi dan tidak boleh negatif!', 'error');
+                return;
+            }
+            
+            const updateData = {
+                title: title,
+                author: author,
+                stock: parseInt(stock)
+            };
+            
+            fetch(`http://localhost:3000/api/books/${bookId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-user-role': 'admin'
+                },
+                body: JSON.stringify(updateData)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(data => {
+                        throw new Error(data.message || 'Gagal update buku');
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                showAlert('Buku berhasil diupdate!', 'success');
+                setTimeout(() => {
+                    window.location.href = 'dashboard.html?role=admin';
+                }, 1500);
+            })
+            .catch(error => {
+                showAlert(`Gagal update buku: ${error.message}`, 'error');
+            });
+        }
+        
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            alertContainer.innerHTML = `
+                <div class="alert ${type === 'success' ? 'alert-success' : 'alert-error'}">
+                    ${message}
+                </div>
+            `;
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    alertContainer.innerHTML = '';
+                }, 5000);
+            }
+        }
+        
+        function goBack() {
+            window.history.back();
+        }
+        
+        window.onload = init;
+    </script>
+</body>
+</html>

@@ -4,11 +4,9 @@ const bookController = require('../controllers/bookController');
 const authMiddleware = require('../middleware/authMiddleware');
 const { bookValidationRules, validate } = require('../validations/bookValidation');
 
-// Public routes
 router.get('/', bookController.getAllBooks);
 router.get('/:id', bookController.getBookById);
 
-// Admin routes
 router.post(
   '/',
   authMiddleware.checkRole(['admin']),

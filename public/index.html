@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Perpustakaan Digital</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f5f7fb;
+        }
+
+        .login-container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 420px;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 26px;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #777;
+            margin-bottom: 32px;
+        }
+
+        .role-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .role-btn {
+            padding: 16px;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+            background: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .role-btn:hover {
+            background: #667eea;
+            color: #fff;
+            border-color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h1>Perpustakaan Digital</h1>
+        <p class="subtitle">Pilih peran untuk melanjutkan</p>
+
+        <div class="role-buttons">
+            <button class="role-btn" onclick="location.href='dashboard.html?role=admin'">
+                Admin
+            </button>
+
+            <button class="role-btn" onclick="location.href='userid.html'">
+                Pengguna
+            </button>
+        </div>
+    </div>
+</body>
+</html>
